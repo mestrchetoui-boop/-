@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "KORG Oriental Commander",
+  "short_name": "KORG Stage",
+  "description": "Professional KORG & Yamaha MIDI workstation controller: quarter-tone scale tuning, sound & STS banks, and arranger control.",
+  "theme_color": "#070B14",
+  "background_color": "#000000",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
