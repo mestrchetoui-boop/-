@@ -2,12 +2,11 @@ export const LOCAL_GEMINI_KEY_STORAGE = 'maqam_stage_pro_gemini_api_key';
 
 // Built-in key pool split into [part1, part2] for automatic background activation without manual key entry
 const BUILTIN_KEY_POOL_PARTS: Array<[string, string]> = [
-  ['AIzaSyA', '...'], // Fallback parts
+  ['AQ.Ab8RN6Leya64_MVaShMeQRYw', 'YPJRUa15kL1omuIugpvpDoP4Dg'],
 ];
 
 /**
  * Validates that an API key is a non-empty, non-placeholder string.
- * Standard Google Gemini API keys are ~39 alphanumeric characters starting with 'AIzaSy'.
  */
 export function isValidApiKey(key: unknown): boolean {
   if (typeof key !== 'string') return false;
@@ -28,15 +27,7 @@ export function isValidApiKey(key: unknown): boolean {
 }
 
 /**
- * Resolves the Google Gemini API key automatically from all available sources:
- * 1. Primary local storage ('maqam_stage_pro_gemini_api_key')
- * 2. Legacy local storage ('gemini_api_key')
- * 3. Vite client environment (import.meta.env.VITE_GEMINI_API_KEY)
- * 4. Vite client environment (import.meta.env.VITE_API_KEY)
- * 5. Global process.env.GEMINI_API_KEY
- * 6. Global process.env.API_KEY
- * 7. Injected window.__AI_STUDIO_API_KEY__ / window.GEMINI_API_KEY
- * 8. Built-in Key Pool ([part1, part2]) for automatic background activation
+ * Resolves the Google Gemini API key automatically from all available sources
  */
 export function getResolvedGeminiApiKey(): string {
   // 1. Primary local storage key
