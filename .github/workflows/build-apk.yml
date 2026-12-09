@@ -1,0 +1,278 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & Native Bluetooth MIDI
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Install Pillow for App Icon
+        run: pip install pillow || true
+
+      - name: Configure Capacitor & Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          mkdir -p android/app/src/main/java/com/waelchetoui/clavier/oriental
+          if [ -f "android-native/MainActivity.java" ]; then
+            cp -f android-native/MainActivity.java android/app/src/main/java/com/waelchetoui/clavier/oriental/MainActivity.java
+          fi
+
+      - name: Set App Name, Version & Purple Music Note Icon
+        run: |
+          sed -i 's/<string name="app_name">.*<\/string>/<string name="app_name">Maqam Stage Pro<\/string>/g' android/app/src/main/res/values/strings.xml || true
+          sed -i 's/<string name="title_activity_main">.*<\/string>/<string name="title_activity_main">Maqam Stage Pro<\/string>/g' android/app/src/main/res/values/strings.xml || true
+          
+          # Verified applicationId
+          sed -i 's/applicationId "[^"]*"/applicationId "com.waelchetoui.clavier.oriental"/g' android/app/build.gradle || true
+          
+          # Auto-increment versionCode and versionName via github.run_number for Google Play
+          RUN_NUM=${{ github.run_number }}
+          VERSION_CODE=$(( 1000 + RUN_NUM ))
+          VERSION_NAME="1.0.${RUN_NUM}"
+          echo "Setting applicationId: com.waelchetoui.clavier.oriental"
+          echo "Setting versionCode: $VERSION_CODE, versionName: $VERSION_NAME"
+          
+          sed -i "s/versionCode [0-9]*/versionCode $VERSION_CODE/g" android/app/build.gradle || true
+          sed -i "s/versionName \".*\"/versionName \"$VERSION_NAME\"/g" android/app/build.gradle || true
+          
+          # Retain purple note icon and clean mipmap
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          find android/app/src/main/res/mipmap-* -name "ic_launcher*.webp" -delete || true
+          python3 -c '
+          import os
+          from PIL import Image
+
+          candidates = [
+              "public/Icon.png",
+              "public/icon.png",
+              "Icon.png",
+              "icon.png"
+          ]
+          src_icon = None
+          for p in candidates:
+              if os.path.exists(p):
+                  src_icon = p
+                  break
+
+          assert src_icon is not None, "ERROR: Purple Icon.png not found!"
+          print("Selected Purple Note Icon:", src_icon)
+          img = Image.open(src_icon).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+          res_dir = "android/app/src/main/res"
+          for folder, size in sizes.items():
+              target_dir = os.path.join(res_dir, folder)
+              os.makedirs(target_dir, exist_ok=True)
+              resized = img.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(target_dir, "ic_launcher.png"))
+              resized.save(os.path.join(target_dir, "ic_launcher_round.png"))
+              resized.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
+          '
+
+      - name: Inject Native Audio, Microphone, Bluetooth, Storage & USB MIDI Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python3 -c '
+          with open("'$MANIFEST'", "r") as f:
+              content = f.read()
+
+          required_entries = [
+              ("android.permission.RECORD_AUDIO", "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />"),
+              ("android.permission.MODIFY_AUDIO_SETTINGS", "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />"),
+              ("android.permission.WAKE_LOCK", "    <uses-permission android:name=\"android.permission.WAKE_LOCK\" />"),
+              ("android.permission.BLUETOOTH\"", "    <uses-permission android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\" />"),
+              ("android.permission.BLUETOOTH_ADMIN", "    <uses-permission android:name=\"android.permission.BLUETOOTH_ADMIN\" android:maxSdkVersion=\"30\" />"),
+              ("android.permission.BLUETOOTH_SCAN", "    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\" />"),
+              ("android.permission.BLUETOOTH_CONNECT", "    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />"),
+              ("android.permission.BLUETOOTH_ADVERTISE", "    <uses-permission android:name=\"android.permission.BLUETOOTH_ADVERTISE\" />"),
+              ("android.permission.ACCESS_FINE_LOCATION", "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />"),
+              ("android.permission.ACCESS_COARSE_LOCATION", "    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />"),
+              ("android.permission.READ_EXTERNAL_STORAGE", "    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />"),
+              ("android.permission.WRITE_EXTERNAL_STORAGE", "    <uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />"),
+              ("android.permission.READ_MEDIA_AUDIO", "    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />"),
+              ("android.hardware.microphone", "    <uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\" />"),
+              ("android.hardware.bluetooth_le", "    <uses-feature android:name=\"android.hardware.bluetooth_le\" android:required=\"false\" />"),
+              ("android.hardware.usb.host", "    <uses-feature android:name=\"android.hardware.usb.host\" android:required=\"false\" />"),
+          ]
+
+          missing_lines = [tag for needle, tag in required_entries if needle not in content]
+          if missing_lines:
+              perms_block = "\n".join(missing_lines) + "\n\n    <application"
+              content = content.replace("<application", perms_block, 1)
+
+          if "android:hardwareAccelerated" not in content:
+              content = content.replace("<application", "<application\n        android:hardwareAccelerated=\"true\"", 1)
+              content = content.replace("<activity", "<activity\n            android:hardwareAccelerated=\"true\"", 1)
+
+          with open("'$MANIFEST'", "w") as f:
+              f.write(content)
+          print("Successfully verified all Android permissions in:", "'$MANIFEST'")
+          '
+
+      - name: Harden Android Release (R8 / ProGuard Obfuscation & Non-Debuggable)
+        run: |
+          python3 -c '
+          import re
+          gradle_path = "android/app/build.gradle"
+          with open(gradle_path, "r") as f:
+              gradle = f.read()
+
+          gradle = re.sub(r"minifyEnabled\s+false", "minifyEnabled true", gradle)
+          if "shrinkResources" not in gradle:
+              gradle = re.sub(
+                  r"(minifyEnabled\s+true)",
+                  r"\1\n            shrinkResources true\n            debuggable false",
+                  gradle,
+                  count=1,
+              )
+          else:
+              gradle = re.sub(r"shrinkResources\s+false", "shrinkResources true", gradle)
+
+          if "debuggable" not in gradle:
+              gradle = re.sub(
+                  r"(minifyEnabled\s+true)",
+                  r"\1\n            debuggable false",
+                  gradle,
+                  count=1,
+              )
+          else:
+              gradle = re.sub(r"debuggable\s+true", "debuggable false", gradle)
+
+          gradle = gradle.replace("proguard-android.txt", "proguard-android-optimize.txt")
+          with open(gradle_path, "w") as f:
+              f.write(gradle)
+          print("Hardened release buildTypes in", gradle_path)
+          '
+          cat <<'EOF' >> android/app/proguard-rules.pro
+
+          # Maqam Stage Pro R8 / ProGuard Hardening Rules
+          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+          -keep class com.getcapacitor.** { *; }
+          -keepclassmembers class * {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          -keep class com.waelchetoui.clavier.oriental.** { *; }
+          -dontwarn com.google.errorprone.annotations.**
+          EOF
+
+      - name: Build Signed Release Packages (AAB & APK)
+        run: |
+          mkdir -p android-native
+          KEYSTORE_PATH="android-native/maqam-release.keystore"
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            echo "Signing keystore not found. Generating auto-managed keystore..."
+            keytool -genkey -v -keystore "$KEYSTORE_PATH" \
+              -alias maqamstagekey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass maqamstage123 \
+              -keypass maqamstage123 \
+              -dname "CN=Wael Chetoui, OU=Music, O=MaqamStagePro, L=Douz, C=TN"
+          else
+            echo "Found existing signing keystore at $KEYSTORE_PATH. Reusing persistent key."
+          fi
+          
+          cd android
+          chmod +x gradlew
+          echo "Building signed AAB bundle (for Google Play Console) and signed APK (for direct sideload)..."
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file=$(pwd)/../android-native/maqam-release.keystore \
+            -Pandroid.injected.signing.store.password=maqamstage123 \
+            -Pandroid.injected.signing.key.alias=maqamstagekey \
+            -Pandroid.injected.signing.key.password=maqamstage123
+          
+          echo "Verifying generated release files:"
+          ls -lh app/build/outputs/bundle/release/app-release.aab
+          ls -lh app/build/outputs/apk/release/app-release.apk
+
+      - name: Package OTA Bundle & Publish to GitHub Release
+        run: |
+          mkdir -p ota_release
+          cd dist
+          zip -r ../ota_release/dist.zip .
+          cd ..
+          
+          VERSION="1.0.${{ github.run_number }}"
+          REPO="${{ github.repository }}"
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/latest/dist.zip"
+          
+          cat <<EOF > ota_release/version.json
+          {
+            "version": "$VERSION",
+            "url": "$DOWNLOAD_URL"
+          }
+          EOF
+          
+          echo "Generated OTA version: $VERSION"
+
+      - name: Release OTA Bundle & Binaries to GitHub Latest Tag
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: latest
+          files: |
+            ota_release/dist.zip
+            ota_release/version.json
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          body: "Maqam Stage Pro Release & OTA Bundle ${{ github.run_number }}"
+          prerelease: false
+          overwrite: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Release Artifacts (AAB & APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maqam-Stage-Pro-Release-Package
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist

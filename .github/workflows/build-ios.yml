@@ -1,0 +1,233 @@
+name: Build iOS IPA (Standalone)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Build Unsigned IPA on macOS
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies and build web app
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+          CORE_VER=$(node -p "require('./package.json').dependencies['@capacitor/core'] || '^6.0.0'")
+          npm install @capacitor/ios@"$CORE_VER" --no-audit --no-fund --legacy-peer-deps
+          npm run build
+
+      - name: Generate Clean iOS Project & Inject Native CoreMIDI AppDelegate
+        run: |
+          rm -rf ios
+          npx cap add ios --packagemanager cocoapods
+          mkdir -p ios/App/App
+          cp -f ios-templates/AppDelegate.swift ios/App/App/AppDelegate.swift
+
+          python3 -c '
+          import glob, os, re
+
+          # Point Main.storyboard root viewController to AppBridgeViewController (Module: App)
+          storyboard_files = glob.glob("ios/App/**/*.storyboard", recursive=True)
+          patched_storyboard = False
+          for sb_path in storyboard_files:
+              with open(sb_path, "r", encoding="utf-8") as f:
+                  sb = f.read()
+              if "CAPBridgeViewController" in sb:
+                  def replace_vc(match):
+                      tag = match.group(0)
+                      tag = re.sub(r"customClass=\"CAPBridgeViewController\"", "customClass=\"AppBridgeViewController\"", tag)
+                      if "customModule=" in tag:
+                          tag = re.sub(r"customModule=\"[^\"]*\"", "customModule=\"App\"", tag)
+                      else:
+                          tag = tag.replace("customClass=\"AppBridgeViewController\"", "customClass=\"AppBridgeViewController\" customModule=\"App\"")
+                      if "customModuleProvider=" not in tag:
+                          tag = tag.replace("customModule=\"App\"", "customModule=\"App\" customModuleProvider=\"target\"")
+                      return tag
+                  sb_new = re.sub(r"<viewController[^>]*customClass=\"CAPBridgeViewController\"[^>]*>", replace_vc, sb)
+                  with open(sb_path, "w", encoding="utf-8") as f:
+                      f.write(sb_new)
+                  patched_storyboard = True
+                  print("Patched storyboard to AppBridgeViewController:", sb_path)
+
+          assert patched_storyboard, "Failed to locate CAPBridgeViewController in Main.storyboard"
+
+          with open("ios/App/App/AppDelegate.swift", "r", encoding="utf-8") as f:
+              app_del = f.read()
+          assert "class NativeMidiPlugin" in app_del and "class AppBridgeViewController" in app_del
+          assert "registerPluginInstance(NativeMidiPlugin())" in app_del
+
+          podfile = "ios/App/Podfile"
+          if os.path.exists(podfile):
+              with open(podfile, "r", encoding="utf-8") as f:
+                  content = f.read()
+              content = content.replace("platform :ios, \x2715.0\x27", "platform :ios, \x2714.0\x27")
+              content = content.replace("platform :ios, \x2716.0\x27", "platform :ios, \x2714.0\x27")
+              post_install_patch = """
+          post_install do |installer|
+            assertDeploymentTarget(installer) rescue nil
+            installer.pods_project.targets.each do |target|
+              target.build_configurations.each do |config|
+                config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "14.0"
+                config.build_settings["BUILD_LIBRARY_FOR_DISTRIBUTION"] = "YES"
+                config.build_settings["SWIFT_STRICT_CONCURRENCY"] = "minimal"
+                config.build_settings["CODE_SIGNING_ALLOWED"] = "NO"
+                config.build_settings["CODE_SIGNING_REQUIRED"] = "NO"
+                config.build_settings["CODE_SIGN_IDENTITY"] = ""
+              end
+            end
+          end
+          """
+              if "post_install do |installer|" in content:
+                  idx = content.find("post_install do |installer|")
+                  content = content[:idx] + post_install_patch.strip() + "\n"
+              else:
+                  content += "\n" + post_install_patch.strip() + "\n"
+              with open(podfile, "w", encoding="utf-8") as f:
+                  f.write(content)
+              print("Patched Podfile successfully")
+          '
+
+      - name: Configure Bluetooth & Audio Background Permissions via PlistBuddy
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          set_plist_str() {
+            local key="$1"
+            local val="$2"
+            /usr/libexec/PlistBuddy -c "Set :${key} \"${val}\"" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :${key} string \"${val}\"" "$PLIST"
+          }
+
+          set_plist_str "NSMicrophoneUsageDescription" "Maqam Stage Pro needs microphone access for Karaoke recording, Auto-Sync Doum beat detection, and Breath MIDI control."
+          set_plist_str "NSBluetoothAlwaysUsageDescription" "Maqam Stage Pro connects directly to Bluetooth MIDI instruments and CoreMIDI arrangers."
+          set_plist_str "NSBluetoothPeripheralUsageDescription" "Maqam Stage Pro connects directly to Bluetooth MIDI instruments and CoreMIDI keyboards."
+          set_plist_str "CFBundleShortVersionString" "1.0.${{ github.run_number }}"
+          set_plist_str "CFBundleVersion" "${{ github.run_number }}"
+          set_plist_str "CFBundleDisplayName" "Maqam Stage Pro"
+          set_plist_str "CFBundleName" "Maqam Stage Pro"
+
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" >/dev/null 2>&1 || \
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
+
+          if ! /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" | grep -qw "audio"; then
+            /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string audio" "$PLIST"
+          fi
+          if ! /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" | grep -qw "bluetooth-central"; then
+            /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string bluetooth-central" "$PLIST"
+          fi
+
+          /usr/libexec/PlistBuddy -c "Print" "$PLIST"
+
+      - name: Sync Capacitor iOS & Install CocoaPods
+        run: |
+          npx cap sync ios
+          python3 -c '
+          import json, os
+          cap_cfg_path = "ios/App/App/capacitor.config.json"
+          if os.path.exists(cap_cfg_path):
+              with open(cap_cfg_path, "r", encoding="utf-8") as f:
+                  cap_cfg = json.load(f)
+              pkg_list = cap_cfg.get("packageClassList", [])
+              if not isinstance(pkg_list, list):
+                  pkg_list = []
+              if "NativeMidiPlugin" not in pkg_list:
+                  pkg_list.append("NativeMidiPlugin")
+              cap_cfg["packageClassList"] = pkg_list
+              with open(cap_cfg_path, "w", encoding="utf-8") as f:
+                  json.dump(cap_cfg, f, indent=2)
+              print("Updated capacitor.config.json packageClassList:", pkg_list)
+          '
+          cd ios/App
+          pod install --repo-update
+
+      - name: Apply custom app icon (Icon.png) to iOS
+        run: |
+          ICON_SRC=""
+          if [ -f "public/Icon.png" ]; then ICON_SRC="public/Icon.png";
+          elif [ -f "public/icon.png" ]; then ICON_SRC="public/icon.png";
+          elif [ -f "Icon.png" ]; then ICON_SRC="Icon.png";
+          elif [ -f "icon.png" ]; then ICON_SRC="icon.png"; fi
+          if [ -n "$ICON_SRC" ]; then
+            ICON_SET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+            if [ -d "$ICON_SET" ]; then
+              for img in "$ICON_SET"/*.png; do
+                [ -f "$img" ] || continue
+                W=$(sips -g pixelWidth "$img" | awk '/pixelWidth:/{print $2}')
+                H=$(sips -g pixelHeight "$img" | awk '/pixelHeight:/{print $2}')
+                sips -s format png -z "$H" "$W" "$ICON_SRC" --out "$img"
+              done
+            fi
+          fi
+
+      - name: Fix IONFilesystemLib Swift import conflicts (if present)
+        run: |
+          python3 -c '
+          import glob, os
+
+          target_dirs = [
+              "node_modules/@capacitor/filesystem/ios",
+              "ios/App/Pods",
+          ]
+          for base in target_dirs:
+              if not os.path.isdir(base):
+                  continue
+              for swift_file in glob.glob(os.path.join(base, "**", "*.swift"), recursive=True):
+                  try:
+                      with open(swift_file, "r", encoding="utf-8") as f:
+                          lines = f.readlines()
+                      seen_ion = False
+                      new_lines = []
+                      changed = False
+                      for line in lines:
+                          if line.strip() == "import IONFilesystemLib":
+                              if seen_ion:
+                                  changed = True
+                                  continue
+                              seen_ion = True
+                          new_lines.append(line)
+                      if changed:
+                          with open(swift_file, "w", encoding="utf-8") as f:
+                              f.writelines(new_lines)
+                          print("Removed duplicate import IONFilesystemLib from:", swift_file)
+                  except Exception as e:
+                      print("Skipped", swift_file, e)
+          '
+
+      - name: Build Unsigned iOS App & Package IPA
+        run: |
+          cd ios/App
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            SWIFT_STRICT_CONCURRENCY=minimal \
+            build
+
+          mkdir -p Payload
+          APP_PATH=$(find build -name "App.app" -type d | head -n 1)
+          echo "Found App.app at: $APP_PATH"
+          cp -r "$APP_PATH" Payload/
+          zip -r ../../Maqam-Stage-Pro-iOS.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maqam-Stage-Pro-iOS-IPA
+          path: Maqam-Stage-Pro-iOS.ipa
+          if-no-files-found: error

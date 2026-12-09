@@ -1,0 +1,768 @@
+@import "tailwindcss";
+
+*, ::before, ::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --font-stage-sans: "Cairo", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    min-height: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0;
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: #050507;
+    color: #F8FAFC;
+    font-family: var(--font-stage-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-behavior: smooth;
+    touch-action: pan-y !important;
+    overscroll-behavior-y: auto;
+    position: static !important;
+  }
+
+  button,
+  [role="button"] {
+    transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:active,
+  [role="button"]:active {
+    transform: scale(0.95);
+  }
+
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .flex, .grid {
+    min-width: 0;
+  }
+}
+
+/* Edge-to-Edge 100% Fullscreen iPhone Retina & Android Safe-Area Wrapper */
+.safe-area-fullscreen {
+  width: 100% !important;
+  min-height: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  position: static !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background-color: #050507;
+}
+
+/* Global stage brightness adjustment without breaking modals/fixed backdrops */
+.ui-brightness-target {
+  filter: brightness(var(--ui-brightness, 100%));
+  transition: filter 120ms ease;
+}
+
+/* Global App Text Color customization */
+html[data-custom-app-text="true"] main,
+html[data-custom-app-text="true"] aside,
+html[data-custom-app-text="true"] footer {
+  color: var(--app-text-color, #F8FAFC);
+}
+
+html[data-custom-app-text="true"] :is(main, aside, footer, .fixed) :is(h1, h2, h3, h4, p, span, label, strong, a, button, div, input, select, textarea):not(.text-transparent):not(.text-black):not([class*="text-[#0"]):not([class*="text-[#1"]):not(.text-slate-900):not(.text-slate-950):not(.text-neutral-900):not(.text-gray-900):not(.hardware-keycap-gold):not(.hardware-keycap-gold *):not(.hardware-keycap-gold-active):not(.hardware-keycap-gold-active *):not(.crystal-emerald-jewel-active):not(.crystal-emerald-jewel-active *):not(.crystal-sapphire-jewel-active):not(.crystal-sapphire-jewel-active *):not(.crystal-piano-gold):not(.crystal-piano-gold *):not(.crystal-ruby-jewel):not(.crystal-ruby-jewel *):not(.crystal-ruby-jewel-active):not(.crystal-ruby-jewel-active *):not(.crystal-orange-jewel):not(.crystal-orange-jewel *):not(.crystal-cyan-jewel):not(.crystal-cyan-jewel *):not([class*="pad-fill-"]):not([class*="pad-fill-"] *):not(.crystal-sapphire-jewel):not(.crystal-sapphire-jewel *):not(.crystal-emerald-jewel):not(.crystal-emerald-jewel *):not(.hardware-keycap-blue):not(.hardware-keycap-blue *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-emerald-500):not(.bg-emerald-500 *):not(.bg-\[\#38BDF8\]):not(.bg-\[\#38BDF8\] *):not(.swatch-keep):not(.swatch-keep *) {
+  color: var(--app-text-color, #F8FAFC);
+}
+
+html[data-custom-app-text="true"] :is(main, aside, footer, .fixed) :is(.text-neutral-400, .text-neutral-500, .text-slate-400, .text-slate-500):not(.swatch-keep):not(.swatch-keep *) {
+  color: color-mix(in srgb, var(--app-text-color, #F8FAFC) 74%, #000000);
+}
+
+/* 120Hz iOS/Android Tactile Touch Feedback */
+.active-press {
+  transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+  touch-action: pan-y;
+}
+
+.active-press:active {
+  transform: scale(0.95);
+}
+
+.stage-smooth-surface {
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+}
+
+.nav-tabs-scroll {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nav-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Solid Crisp Luxury Gold Header Brand (Zero background-clip clipping) */
+.header-brand-gold {
+  color: #F5D061 !important;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.header-dev-gold {
+  color: #D4AF37 !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.25;
+}
+
+/* Luxury Royal Deep Black & Borderless Hardware Workstation Surfaces */
+.oled-metal-panel {
+  background-color: #09090D;
+  background-image: linear-gradient(180deg, #0D0E13 0%, #050507 100%);
+  border: none;
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 36px rgba(0, 0, 0, 0.88);
+}
+
+.retina-gold-card {
+  background-color: #09090D;
+  background-image: linear-gradient(180deg, #0D0E13 0%, #050507 100%);
+  border: none;
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 0 24px rgba(245, 208, 97, 0.09),
+    inset 0 1px 0 rgba(253, 230, 138, 0.14),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.85),
+    0 12px 32px rgba(0, 0, 0, 0.9);
+}
+
+.oled-subpanel {
+  background-color: #050507;
+  background-image: linear-gradient(180deg, #0A0B10 0%, #050507 100%);
+  border: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.crystal-glass-bevel {
+  border: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.72),
+    0 6px 16px rgba(0, 0, 0, 0.65);
+}
+
+/* Borderless Hardware Depth Surface (no wireframe outlines) */
+.royal-black-frame {
+  border: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.78);
+}
+
+.luxury-active-panel-blue {
+  border: none !important;
+  box-shadow:
+    0 0 24px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(186, 230, 253, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.82);
+}
+
+.luxury-active-panel-gold {
+  border: none !important;
+  box-shadow:
+    0 0 24px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(253, 230, 138, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.82);
+}
+
+/* Full Royal Liquid Gold Hardware Keycaps (#F5D061 / #D4AF37) - Pa5X Specular Glass */
+button.hardware-keycap-gold,
+.hardware-keycap-gold {
+  background-color: #D4AF37 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 30%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #F5D061 0%, #D4AF37 54%, #9A7418 100%) !important;
+  border: none !important;
+  color: #000000;
+  box-shadow:
+    0 0 12px rgba(212, 175, 55, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 4px rgba(120, 53, 15, 0.58),
+    0 5px 12px rgba(0, 0, 0, 0.7);
+}
+
+button.hardware-keycap-gold-active,
+.hardware-keycap-gold-active {
+  background-color: #F5D061 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.24) 32%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #FEF08A 0%, #F5D061 44%, #D4AF37 100%) !important;
+  border: none !important;
+  color: #000000;
+  box-shadow:
+    0 0 20px rgba(245, 208, 97, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(146, 64, 14, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.74);
+}
+
+button.crystal-sapphire-jewel,
+.crystal-sapphire-jewel {
+  background-color: #1D4ED8 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.11) 34%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #2563EB 0%, #1E40AF 55%, #0F2766 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.48),
+    inset 0 -2px 4px rgba(2, 6, 23, 0.72),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.crystal-sapphire-jewel-active,
+.crystal-sapphire-jewel-active {
+  background-color: #0EA5E9 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #38BDF8 0%, #0284C7 45%, #1D4ED8 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 4px rgba(2, 6, 23, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.76);
+}
+
+button.crystal-cyan-jewel,
+.crystal-cyan-jewel {
+  background-color: #0284C7 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.12) 36%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #06B6D4 0%, #0E7490 60%, #0C4A6E 100%) !important;
+  border: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(165, 243, 252, 0.48),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.crystal-emerald-jewel,
+.crystal-emerald-jewel {
+  background-color: #059669 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.11) 36%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #10B981 0%, #059669 58%, #064E3B 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.52),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.62),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.crystal-emerald-jewel-active,
+.crystal-emerald-jewel-active {
+  background-color: #10B981 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.18) 40%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #34D399 0%, #059669 52%, #047857 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 16px rgba(16, 185, 129, 0.74),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.52),
+    0 6px 14px rgba(0, 0, 0, 0.76);
+}
+
+button.crystal-ruby-jewel,
+.crystal-ruby-jewel {
+  background-color: #E11D48 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 34%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #FB7185 0%, #E11D48 48%, #9F1239 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 12px rgba(225, 29, 72, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.62),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.crystal-ruby-jewel-active,
+.crystal-ruby-jewel-active {
+  background-color: #F43F5E !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #FDA4AF 0%, #F43F5E 42%, #BE123C 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 18px rgba(244, 63, 94, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+    0 6px 14px rgba(0, 0, 0, 0.76);
+}
+
+button.crystal-orange-jewel,
+.crystal-orange-jewel {
+  background-color: #EA580C !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.14) 34%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #FB923C 0%, #EA580C 54%, #9A3412 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 12px rgba(249, 115, 22, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.62),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.hardware-keycap-blue,
+.hardware-keycap-blue {
+  background-color: #1D4ED8 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 34%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #3B82F6 0%, #1D4ED8 54%, #1E3A8A 100%) !important;
+  border: none !important;
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.68),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    0 5px 12px rgba(0, 0, 0, 0.74);
+}
+
+button.hardware-keycap-dark,
+.hardware-keycap-dark {
+  background-color: #0D111A !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #161B28 0%, #0D111A 56%, #07090E 100%) !important;
+  border: none !important;
+  color: #F8FAFC;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.8),
+    0 5px 12px rgba(0, 0, 0, 0.72);
+}
+
+/* ============================================================================
+   Full-Fill 8-Color Luxury Pad & Bank Palette (Korg Pa5X Specular Glass/Metal)
+   ============================================================================ */
+button.pad-fill-gold,
+.pad-fill-gold {
+  background-color: #F59E0B !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.12) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #FEF08A 0%, #F59E0B 52%, #D97706 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #000000 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 5px rgba(120, 53, 15, 0.52),
+    0 6px 14px rgba(0, 0, 0, 0.74);
+}
+button.pad-fill-gold-active,
+.pad-fill-gold-active {
+  background-color: #FBBF24 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.2) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #FEF9C3 0%, #FBBF24 48%, #B45309 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #000000 !important;
+  box-shadow:
+    0 0 18px rgba(245, 158, 11, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -2px 5px rgba(120, 53, 15, 0.48),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-cyan,
+.pad-fill-cyan {
+  background-color: #0284C7 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #38BDF8 0%, #0284C7 55%, #0369A1 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-cyan-active,
+.pad-fill-cyan-active {
+  background-color: #0EA5E9 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #7DD3FC 0%, #0EA5E9 50%, #0284C7 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-emerald,
+.pad-fill-emerald {
+  background-color: #059669 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #34D399 0%, #059669 55%, #047857 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-emerald-active,
+.pad-fill-emerald-active {
+  background-color: #10B981 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #6EE7B7 0%, #10B981 50%, #059669 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(16, 185, 129, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-crimson,
+.pad-fill-crimson {
+  background-color: #DC2626 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #F87171 0%, #DC2626 52%, #991B1B 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-crimson-active,
+.pad-fill-crimson-active {
+  background-color: #EF4444 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #FCA5A5 0%, #EF4444 48%, #B91C1C 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(239, 68, 68, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-purple,
+.pad-fill-purple {
+  background-color: #7E22CE !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #A855F7 0%, #7E22CE 52%, #581C87 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-purple-active,
+.pad-fill-purple-active {
+  background-color: #A855F7 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #D8B4FE 0%, #9333EA 50%, #6B21A8 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(168, 85, 247, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-amber,
+.pad-fill-amber {
+  background-color: #1D4ED8 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #60A5FA 0%, #2563EB 52%, #1E3A8A 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-amber-active,
+.pad-fill-amber-active {
+  background-color: #2563EB !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #93C5FD 0%, #3B82F6 50%, #1D4ED8 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(59, 130, 246, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-silver,
+.pad-fill-silver {
+  background-color: #E2E8F0 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.16) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 52%, #CBD5E1 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #000000 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -2px 5px rgba(71, 85, 105, 0.36),
+    0 6px 14px rgba(0, 0, 0, 0.72);
+}
+button.pad-fill-silver-active,
+.pad-fill-silver-active {
+  background-color: #FFFFFF !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.24) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 52%, #CBD5E1 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #000000 !important;
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 #FFFFFF,
+    inset 0 -2px 5px rgba(71, 85, 105, 0.32),
+    0 6px 16px rgba(0, 0, 0, 0.76);
+}
+
+button.pad-fill-magenta,
+.pad-fill-magenta {
+  background-color: #DB2777 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #F472B6 0%, #DB2777 52%, #9D174D 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-magenta-active,
+.pad-fill-magenta-active {
+  background-color: #EC4899 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #F9A8D4 0%, #EC4899 50%, #BE185D 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(236, 72, 153, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.pad-fill-dark,
+.pad-fill-dark {
+  background-color: #141926 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #1E2538 0%, #141926 55%, #0B0E17 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.78),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+
+button.pad-fill-orange,
+.pad-fill-orange {
+  background-color: #EA580C !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #FDBA74 0%, #EA580C 52%, #C2410C 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.75);
+}
+button.pad-fill-orange-active,
+.pad-fill-orange-active {
+  background-color: #F97316 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #FED7AA 0%, #F97316 50%, #C2410C 100%) !important;
+  border: none !important;
+  border-radius: 12px;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 18px rgba(249, 115, 22, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.52),
+    0 6px 16px rgba(0, 0, 0, 0.78);
+}
+
+button.crystal-piano-blue,
+.crystal-piano-blue {
+  background-color: #2563EB !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 26%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #60A5FA 0%, #2563EB 48%, #172554 100%) !important;
+  border: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -3px 6px rgba(15, 23, 42, 0.75),
+    0 5px 12px rgba(0, 0, 0, 0.78);
+}
+
+button.crystal-piano-obsidian,
+.crystal-piano-obsidian {
+  background-color: #0D111A !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.05) 28%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #1E2538 0%, #0D111A 48%, #07090E 100%) !important;
+  border: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.85),
+    0 5px 12px rgba(0, 0, 0, 0.82);
+}
+
+button.crystal-piano-gold,
+.crystal-piano-gold {
+  background-color: #F59E0B !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.16) 32%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #FEF3C7 0%, #F59E0B 48%, #B45309 100%) !important;
+  border: none !important;
+  box-shadow:
+    0 0 18px rgba(245, 158, 11, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -2px 4px rgba(120, 53, 15, 0.55),
+    0 5px 12px rgba(0, 0, 0, 0.76);
+}
+
+.hardware-wheel-knurl {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.05) 36%, rgba(255, 255, 255, 0) 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 2px,
+      rgba(3, 5, 8, 0.72) 2px,
+      rgba(3, 5, 8, 0.72) 5px
+    ),
+    linear-gradient(180deg, #475569 0%, #1E293B 45%, #070B12 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.led-glow-gold {
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+}
+
+.led-glow-cyan {
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.62);
+}
+
+.led-glow-emerald {
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.62);
+}
+
+.led-glow-red {
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.68);
+}
+
+@media (hover: none) {
+  .active-press:hover {
+    transform: none;
+  }
+}
